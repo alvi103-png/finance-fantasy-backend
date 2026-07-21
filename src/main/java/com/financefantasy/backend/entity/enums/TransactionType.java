@@ -1,4 +1,4 @@
-package com.financefantasy.backend.enums;
+package com.financefantasy.backend.entity.enums;
 
 public enum TransactionType {
     INGRESO,
