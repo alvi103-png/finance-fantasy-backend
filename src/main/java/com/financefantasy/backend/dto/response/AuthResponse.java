@@ -1,4 +1,8 @@
 package com.financefantasy.backend.dto.response;
 
-public record AuthResponse() {
+public record AuthResponse(
+        String token,
+        String name,
+        String email
+) {
 }
