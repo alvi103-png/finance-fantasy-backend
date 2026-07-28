@@ -8,6 +8,9 @@ import com.financefantasy.backend.exception.EmailAlreadyExistsException;
 import com.financefantasy.backend.repository.UserRepository;
 import com.financefantasy.backend.security.JwtService;
 import com.financefantasy.backend.service.UserService;
+import com.financefantasy.backend.dto.response.UserProfileResponse;
+import com.financefantasy.backend.exception.ResourceNotFoundException;
+import com.financefantasy.backend.repository.TransactionRepository;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -23,6 +26,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final TransactionRepository transactionRepository;
 
     @Override
     @Transactional
@@ -57,6 +61,23 @@ public class UserServiceImpl implements UserService {
 
         String token = jwtService.generateToken(user);
         return new AuthResponse(token, user.getName(), user.getEmail());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserProfileResponse getProfile(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        return new UserProfileResponse(user.getName(), user.getEmail());
+    }
+
+    @Override
+    @Transactional
+    public void deleteAccount(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        transactionRepository.deleteAllByUserId(user.getId());
+        userRepository.delete(user);
     }
 
 
