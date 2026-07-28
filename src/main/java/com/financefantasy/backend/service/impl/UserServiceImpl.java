@@ -76,7 +76,7 @@ public class UserServiceImpl implements UserService {
     public void deleteAccount(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
-        transactionRepository.deleteAllByUserId((user.getId()));
+        transactionRepository.deleteAllByUserId(user.getId());
         userRepository.delete(user);
     }
 
