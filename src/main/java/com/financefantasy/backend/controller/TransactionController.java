@@ -5,6 +5,7 @@ import com.financefantasy.backend.dto.response.MonthlyResumeResponse;
 import com.financefantasy.backend.dto.response.TransactionResponse;
 import com.financefantasy.backend.entity.enums.Category;
 import com.financefantasy.backend.service.TransactionService;
+import com.financefantasy.backend.dto.response.MonthlyHistoryResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -74,5 +75,13 @@ public class TransactionController {
             @RequestParam int month
     ) {
         return ResponseEntity.ok(transactionService.monthlyResume(auth.getName(), year, month));
+    }
+
+    @GetMapping("/summary/history")
+    public ResponseEntity<List<MonthlyHistoryResponse>> history(
+            Authentication auth,
+            @RequestParam(defaultValue = "12") int months
+    )  {
+        return ResponseEntity.ok(transactionService.history(auth.getName(), months));
     }
 }
