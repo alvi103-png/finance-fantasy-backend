@@ -12,6 +12,7 @@ import com.financefantasy.backend.mapper.TransactionMapper;
 import com.financefantasy.backend.repository.TransactionRepository;
 import com.financefantasy.backend.repository.UserRepository;
 import com.financefantasy.backend.service.TransactionService;
+import com.financefantasy.backend.dto.response.MonthlyHistoryResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,9 @@ import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.HashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -103,6 +107,53 @@ public class TransactionServiceImpl implements TransactionService {
 
         BigDecimal balance = totalIngresos.subtract(totalGastos);
         return new MonthlyResumeResponse(totalIngresos, totalGastos, balance, gastosPorCategoria);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<MonthlyHistoryResponse> history(String email, int months) {
+        User user = getUser(email);
+
+        YearMonth currentYm = YearMonth.now();
+        YearMonth startYm = currentYm.minusMonths(months - 1L);
+        LocalDate start = startYm.atDay(1);
+        LocalDate end = currentYm.atEndOfMonth();
+
+        List<Transaction> txs = transactionRepository.findByUserIdAndDateBetween(user.getId(), start, end);
+
+        Map<YearMonth, Acc> porMes = new HashMap<>();
+        for (Transaction t : txs) {
+            YearMonth ym = YearMonth.from(t.getDate());
+            Acc acc = porMes.computeIfAbsent(ym, k -> new Acc());
+            if (t.getType() == TransactionType.INGRESO) {
+                acc.ingresos = acc.ingresos.add(t.getAmount());
+            } else {
+                acc.gastos = acc.gastos.add(t.getAmount());
+                acc.porCategoria.merge(t.getCategory(), t.getAmount(), BigDecimal::add);
+            }
+        }
+
+        List<MonthlyHistoryResponse> result = new ArrayList<>();
+        for (int i = 0; i < months; i++) {
+            YearMonth ym = startYm.plusMonths(i);
+            Acc acc = porMes.getOrDefault(ym, new Acc());
+            BigDecimal balance = acc.ingresos.subtract(acc.gastos);
+            result.add(new MonthlyHistoryResponse(
+                    ym.getYear(),
+                    ym.getMonthValue(),
+                    acc.ingresos,
+                    acc.gastos,
+                    balance,
+                    acc.porCategoria
+            ));
+        }
+        return result;
+    }
+
+    private static class Acc {
+       BigDecimal ingresos =  BigDecimal.ZERO;
+       BigDecimal gastos = BigDecimal.ZERO;
+       Map<Category, BigDecimal> porCategoria = new EnumMap<>(Category.class);
     }
 
     private User getUser(String email) {

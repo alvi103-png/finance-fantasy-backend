@@ -4,6 +4,7 @@ import com.financefantasy.backend.dto.request.TransactionRequest;
 import com.financefantasy.backend.dto.response.MonthlyResumeResponse;
 import com.financefantasy.backend.dto.response.TransactionResponse;
 import com.financefantasy.backend.entity.enums.Category;
+import com.financefantasy.backend.dto.response.MonthlyHistoryResponse;
 
 import java.util.List;
 
@@ -20,4 +21,6 @@ public interface TransactionService {
     void delete(String email, Long id);
 
     MonthlyResumeResponse monthlyResume(String email, int year, int month);
+
+    List<MonthlyHistoryResponse> history(String email, int months);
 }
